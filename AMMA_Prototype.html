@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMMA — Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --red: #C0392B;
+    --red-dark: #922B21;
+    --red-light: #FADBD8;
+    --teal: #0D7377;
+    --teal-light: #D1F2EB;
+    --gold: #F39C12;
+    --gold-light: #FEF9E7;
+    --green: #1E8449;
+    --green-light: #D5F5E3;
+    --dark: #1A1A2E;
+    --mid: #4A4A6A;
+    --light: #F5F5F5;
+    --white: #FFFFFF;
+    --border: #E8E8F0;
+    --shadow: 0 4px 24px rgba(26,26,46,0.10);
+    --shadow-lg: 0 8px 40px rgba(26,26,46,0.16);
+  }
+
+  body {
+    background: linear-gradient(135deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 30px 16px 60px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Top label */
+  .top-label {
+    color: rgba(255,255,255,0.5);
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  /* Phone shell */
+  .phone {
+    width: 360px;
+    height: 720px;
+    background: var(--white);
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.1);
+    position: relative;
+    border: 6px solid #2A2A4A;
+  }
+
+  /* Notch */
+  .notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 28px;
+    background: #2A2A4A;
+    border-radius: 0 0 18px 18px;
+    z-index: 100;
+  }
+
+  /* Screen container */
+  .screens {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Individual screen */
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: var(--light);
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    animation: fadeIn 0.3s ease;
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    height: 30px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .status-bar.light { color: var(--white); }
+  .status-bar.dark { color: var(--dark); }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 12px 18px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 18px; color: white; }
+
+  /* ── SCROLL CONTENT ── */
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 16px 80px;
+  }
+  .scroll-content::-webkit-scrollbar { display: none; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 64px;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .nav-item.active { background: var(--red-light); }
+  .nav-item span { font-size: 20px; }
+  .nav-item p { font-size: 10px; font-weight: 600; color: var(--mid); }
+  .nav-item.active p { color: var(--red); }
+
+  /* ════════════════════════
+     SCREEN 1 — LOGIN
+  ════════════════════════ */
+  #screen-login {
+    background: linear-gradient(180deg, var(--red-dark) 0%, var(--red) 40%, #F5F5F5 40%);
+  }
+  .login-hero {
+    padding: 50px 24px 28px;
+    text-align: center;
+  }
+  .login-logo {
+    width: 72px; height: 72px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 16px;
+    backdrop-filter: blur(10px);
+  }
+  .login-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 36px; font-weight: 800;
+    color: white; letter-spacing: -1px;
+  }
+  .login-subtitle { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 4px; }
+
+  .login-card {
+    background: white;
+    margin: 0 16px;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: var(--shadow-lg);
+  }
+  .login-card h3 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--dark); margin-bottom: 20px;
+  }
+  .input-group { margin-bottom: 16px; }
+  .input-group label { font-size: 12px; font-weight: 600; color: var(--mid); display: block; margin-bottom: 6px; }
+  .input-group input {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 14px; font-family: 'DM Sans', sans-serif;
+    color: var(--dark);
+    outline: none;
+    transition: border 0.2s;
+  }
+  .input-group input:focus { border-color: var(--red); }
+
+  .role-selector { display: flex; gap: 8px; margin-bottom: 20px; }
+  .role-btn {
+    flex: 1; padding: 10px 8px;
+    border-radius: 12px; border: 1.5px solid var(--border);
+    background: white; font-size: 12px; font-weight: 600;
+    color: var(--mid); cursor: pointer; text-align: center;
+    transition: all 0.2s;
+  }
+  .role-btn.selected { border-color: var(--red); background: var(--red-light); color: var(--red); }
+
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: var(--red);
+    color: white; border: none;
+    border-radius: 14px;
+    font-size: 15px; font-weight: 700;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 4px 16px rgba(192,57,43,0.35);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* ════════════════════════
+     SCREEN 2 — DASHBOARD
+  ════════════════════════ */
+  #screen-dashboard { background: var(--light); }
+
+  .dash-header {
+    background: var(--red);
+    padding: 44px 18px 20px;
+  }
+  .dash-greeting { font-size: 13px; color: rgba(255,255,255,0.75); }
+  .dash-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px; font-weight: 800; color: white;
+  }
+  .dash-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; margin: 16px 16px 0;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 16px; padding: 14px 10px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-num {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 26px; font-weight: 800;
+  }
+  .stat-label { font-size: 10px; color: var(--mid); font-weight: 600; margin-top: 2px; }
+
+  .section-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px; font-weight: 700; color: var(--dark);
+    margin: 20px 0 12px;
+  }
+
+  /* Alert banner */
+  .alert-banner {
+    background: linear-gradient(135deg, #E74C3C, #C0392B);
+    border-radius: 16px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(231,76,60,0); }
+  }
+  .alert-icon { font-size: 28px; }
+  .alert-text h4 { font-size: 13px; font-weight: 700; color: white; }
+  .alert-text p { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .alert-arrow { margin-left: auto; color: white; font-size: 18px; }
+
+  /* Patient card */
+  .patient-card {
+    background: white;
+    border-radius: 16px; padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .patient-card:active { transform: scale(0.98); }
+  .risk-dot {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .risk-red { background: #FDEDEC; }
+  .risk-yellow { background: #FEF9E7; }
+  .risk-green { background: #EAFAF1; }
+  .patient-info { flex: 1; }
+  .patient-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; color: var(--dark); }
+  .patient-meta { font-size: 11px; color: var(--mid); margin-top: 2px; }
+  .risk-badge {
+    font-size: 10px; font-weight: 700; padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .badge-red { background: #FDEDEC; color: var(--red); }
+  .badge-yellow { background: #FEF9E7; color: #B7770D; }
+  .badge-green { background: #EAFAF1; color: var(--green); }
+
+  .fab {
+    position: absolute; bottom: 76px; right: 16px;
+    width: 52px; height: 52px;
+    background: var(--red);
+    border-radius: 18px; border: none;
+    color: white; font-size: 26px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(192,57,43,0.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ════════════════════════
+     SCREEN 3 — ADD PATIENT
+  ════════════════════════ */
+  #screen-add { background: var(--light); }
+
+  .add-header {
+    background: var(--teal);
+    padding: 44px 18px 18px;
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .form-section {
+    background: white;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .form-section h4 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px; font-weight: 700; color: var(--teal);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-input {
+    margin-bottom: 12px;
+  }
+  .form-input label { font-size: 11px; font-weight: 600; color: var(--mid); display: block; margin-bottom: 5px; }
+  .form-input input, .form-input select {
+    width: 100%; padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    color: var(--dark); outline: none; background: var(--light);
+  }
+  .vital-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vital-box {
+    background: var(--light);
+    border-radius: 12px; padding: 12px;
+    text-align: center;
+  }
+  .vital-icon { font-size: 22px; }
+  .vital-label { font-size: 10px; color: var(--mid); font-weight: 600; margin: 4px 0; }
+  .vital-input {
+    width: 100%; border: none; background: transparent;
+    text-align: center; font-size: 18px; font-weight: 700;
+    color: var(--dark); font-family: 'Plus Jakarta Sans', sans-serif;
+    outline: none;
+  }
+
+  .btn-teal {
+    width: 100%; padding: 14px;
+    background: var(--teal);
+    color: white; border: none;
+    border-radius: 14px;
+    font-size: 15px; font-weight: 700;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(13,115,119,0.35);
+    margin-bottom: 14px;
+  }
+
+  /* ════════════════════════
+     SCREEN 4 — PATIENT DETAIL
+  ════════════════════════ */
+  #screen-patient { background: var(--light); }
+
+  .patient-header {
+    background: linear-gradient(135deg, #E74C3C, #C0392B);
+    padding: 44px 18px 24px;
+  }
+  .patient-avatar {
+    width: 60px; height: 60px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 20px;
+    font-size: 30px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+    backdrop-filter: blur(10px);
+  }
+  .patient-hname { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; color: white; }
+  .patient-hmeta { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+  .risk-tag {
+    display: inline-block; margin-top: 10px;
+    background: rgba(255,255,255,0.25); color: white;
+    font-size: 12px; font-weight: 700; padding: 5px 14px;
+    border-radius: 20px; backdrop-filter: blur(10px);
+  }
+
+  .vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .vital-card {
+    background: white; border-radius: 16px; padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .vital-card-icon { font-size: 24px; margin-bottom: 6px; }
+  .vital-card-val {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px; font-weight: 800; color: var(--dark);
+  }
+  .vital-card-unit { font-size: 11px; color: var(--mid); }
+  .vital-card-label { font-size: 11px; color: var(--mid); font-weight: 600; margin-top: 4px; }
+  .vital-card-status {
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 10px; display: inline-block; margin-top: 6px;
+  }
+  .status-normal { background: var(--green-light); color: var(--green); }
+  .status-high { background: var(--red-light); color: var(--red); }
+  .status-watch { background: var(--gold-light); color: var(--gold); }
+
+  .history-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .history-text { font-size: 13px; color: var(--dark); }
+  .history-date { font-size: 11px; color: var(--mid); margin-top: 2px; }
+  .history-time { margin-left: auto; font-size: 11px; color: var(--mid); }
+
+  .btn-refer {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #E74C3C, #C0392B);
+    color: white; border: none; border-radius: 14px;
+    font-size: 15px; font-weight: 700;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(192,57,43,0.4);
+    margin-bottom: 10px;
+  }
+
+  /* ════════════════════════
+     SCREEN 5 — ALERT
+  ════════════════════════ */
+  #screen-alert { background: var(--dark); }
+
+  .alert-full {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 24px 30px;
+    text-align: center;
+  }
+  .alert-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(231,76,60,0.15);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px;
+    animation: ring-pulse 1.5s infinite;
+    position: relative;
+  }
+  .alert-ring::before {
+    content: '';
+    position: absolute; inset: -12px;
+    border-radius: 50%;
+    border: 2px solid rgba(231,76,60,0.3);
+    animation: ring-expand 1.5s infinite;
+  }
+  @keyframes ring-pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  @keyframes ring-expand {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+  .alert-ring-inner {
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, #E74C3C, #C0392B);
+    border-radius: 50%;
+    font-size: 38px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .alert-heading {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 26px; font-weight: 800; color: white;
+    margin-bottom: 8px;
+  }
+  .alert-sub { font-size: 14px; color: rgba(255,255,255,0.6); line-height: 1.5; margin-bottom: 28px; }
+
+  .alert-detail-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; padding: 18px;
+    width: 100%; margin-bottom: 20px;
+    backdrop-filter: blur(10px);
+  }
+  .alert-patient-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  }
+  .alert-avatar {
+    width: 48px; height: 48px;
+    background: rgba(231,76,60,0.3); border-radius: 16px;
+    font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .alert-patient-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 700; color: white; }
+  .alert-patient-info { font-size: 12px; color: rgba(255,255,255,0.6); }
+
+  .alert-vitals { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .alert-vital-box {
+    background: rgba(231,76,60,0.15); border-radius: 12px; padding: 10px;
+    text-align: center;
+  }
+  .alert-vital-val { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 800; color: #FF6B6B; }
+  .alert-vital-lbl { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  .btn-ambulance {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, #E74C3C, #C0392B);
+    color: white; border: none; border-radius: 16px;
+    font-size: 16px; font-weight: 800;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(231,76,60,0.5);
+    margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-dismiss {
+    width: 100%; padding: 13px;
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    font-size: 14px; font-weight: 600;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    cursor: pointer;
+  }
+
+  /* ── Navigation dots ── */
+  .screen-nav {
+    display: flex; gap: 8px; margin-top: 20px;
+    align-items: center;
+  }
+  .screen-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .screen-dot.active { background: white; width: 24px; border-radius: 4px; }
+
+  /* ── Bottom label ── */
+  .bottom-hint {
+    color: rgba(255,255,255,0.4);
+    font-size: 11px; margin-top: 14px;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<p class="top-label">AMMA · Interactive Prototype</p>
+
+<!-- ═══════════ PHONE ═══════════ -->
+<div class="phone">
+  <div class="notch"></div>
+  <div class="screens">
+
+    <!-- ══ SCREEN 1: LOGIN ══ -->
+    <div class="screen active" id="screen-login">
+      <div class="login-hero">
+        <div class="login-logo">🤱</div>
+        <div class="login-title">AMMA</div>
+        <div class="login-subtitle">Adaptive Maternal Monitoring Assistant</div>
+      </div>
+
+      <div class="login-card">
+        <h3>Login to continue</h3>
+        <div style="margin-bottom:14px;">
+          <p style="font-size:11px;font-weight:600;color:var(--mid);margin-bottom:8px;">Select your role</p>
+          <div class="role-selector">
+            <div class="role-btn selected" onclick="selectRole(this)">👩‍⚕️ ASHA Worker</div>
+            <div class="role-btn" onclick="selectRole(this)">🏥 Doctor</div>
+            <div class="role-btn" onclick="selectRole(this)">👤 Admin</div>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>ASHA ID / Employee ID</label>
+          <input type="text" placeholder="Enter your ID" value="ASHA-TN-2341">
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" placeholder="Enter password" value="••••••••">
+        </div>
+        <button class="btn-primary" onclick="goTo('dashboard')">Login →</button>
+        <p style="text-align:center;font-size:11px;color:var(--mid);margin-top:12px;">Forgot password? Contact your PHC supervisor</p>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN 2: DASHBOARD ══ -->
+    <div class="screen" id="screen-dashboard">
+      <div class="status-bar light" style="background:var(--red);padding-top:8px;">
+        <span>9:41</span><span>⚡ 📶</span>
+      </div>
+      <div class="dash-header">
+        <div class="dash-greeting">Good morning,</div>
+        <div class="dash-name">Meena Devi 👋</div>
+      </div>
+
+      <div class="dash-stats">
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--dark)">18</div>
+          <div class="stat-label">Total Patients</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--red)">2</div>
+          <div class="stat-label">High Risk</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--green)">12</div>
+          <div class="stat-label">Safe</div>
+        </div>
+      </div>
+
+      <div class="scroll-content">
+        <div class="section-title">⚠️ Active Alert</div>
+        <div class="alert-banner" onclick="goTo('alert')">
+          <div class="alert-icon">🚨</div>
+          <div class="alert-text">
+            <h4>HIGH RISK — Immediate Action</h4>
+            <p>Lakshmi S. — BP: 160/110 · Week 36</p>
+          </div>
+          <div class="alert-arrow">›</div>
+        </div>
+
+        <div class="section-title">My Patients</div>
+
+        <div class="patient-card" onclick="goTo('patient')">
+          <div class="risk-dot risk-red">🤰</div>
+          <div class="patient-info">
+            <div class="patient-name">Lakshmi Subramaniam</div>
+            <div class="patient-meta">Age 26 · Week 36 · Last check: Today</div>
+          </div>
+          <span class="risk-badge badge-red">HIGH</span>
+        </div>
+
+        <div class="patient-card">
+          <div class="risk-dot risk-yellow">🤰</div>
+          <div class="patient-info">
+            <div class="patient-name">Priya Murugan</div>
+            <div class="patient-meta">Age 22 · Week 28 · Last check: 2 days ago</div>
+          </div>
+          <span class="risk-badge badge-yellow">WATCH</span>
+        </div>
+
+        <div class="patient-card">
+          <div class="risk-dot risk-green">🤰</div>
+          <div class="patient-info">
+            <div class="patient-name">Kavitha Raj</div>
+            <div class="patient-meta">Age 29 · Week 20 · Last check: Yesterday</div>
+          </div>
+          <span class="risk-badge badge-green">SAFE</span>
+        </div>
+
+        <div class="patient-card">
+          <div class="risk-dot risk-green">🤰</div>
+          <div class="patient-info">
+            <div class="patient-name">Selvi Annamalai</div>
+            <div class="patient-meta">Age 24 · Week 14 · Last check: 3 days ago</div>
+          </div>
+          <span class="risk-badge badge-green">SAFE</span>
+        </div>
+      </div>
+
+      <button class="fab" onclick="goTo('add')">＋</button>
+
+      <div class="bottom-nav">
+        <div class="nav-item active">
+          <span>🏠</span><p>Home</p>
+        </div>
+        <div class="nav-item" onclick="goTo('add')">
+          <span>➕</span><p>Add</p>
+        </div>
+        <div class="nav-item">
+          <span>📊</span><p>Reports</p>
+        </div>
+        <div class="nav-item">
+          <span>⚙️</span><p>Settings</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN 3: ADD PATIENT ══ -->
+    <div class="screen" id="screen-add">
+      <div class="status-bar light" style="background:var(--teal);padding-top:8px;">
+        <span>9:41</span><span>⚡ 📶</span>
+      </div>
+      <div class="add-header">
+        <button class="back-btn" onclick="goTo('dashboard')">‹</button>
+        <div class="header-title">Add New Patient</div>
+      </div>
+
+      <div class="scroll-content" style="padding-top:16px;">
+        <div class="form-section">
+          <h4>Personal Info</h4>
+          <div class="form-input">
+            <label>Full Name</label>
+            <input type="text" placeholder="Patient full name">
+          </div>
+          <div class="form-row">
+            <div class="form-input">
+              <label>Age</label>
+              <input type="number" placeholder="Years">
+            </div>
+            <div class="form-input">
+              <label>Aadhaar (last 4)</label>
+              <input type="text" placeholder="XXXX">
+            </div>
+          </div>
+          <div class="form-input">
+            <label>Village / Panchayat</label>
+            <input type="text" placeholder="Village name">
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Pregnancy Details</h4>
+          <div class="form-row">
+            <div class="form-input">
+              <label>Week of Pregnancy</label>
+              <input type="number" placeholder="e.g. 24">
+            </div>
+            <div class="form-input">
+              <label>Gravida / Para</label>
+              <input type="text" placeholder="e.g. G2P1">
+            </div>
+          </div>
+          <div class="form-input">
+            <label>Risk Factors</label>
+            <select>
+              <option>None</option>
+              <option>Anaemia</option>
+              <option>Hypertension</option>
+              <option>Diabetes</option>
+              <option>Previous C-section</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Today's Vitals</h4>
+          <div class="vital-grid">
+            <div class="vital-box">
+              <div class="vital-icon">🩸</div>
+              <div class="vital-label">BP (mmHg)</div>
+              <input class="vital-input" type="text" value="120/80">
+            </div>
+            <div class="vital-box">
+              <div class="vital-icon">💓</div>
+              <div class="vital-label">Heart Rate</div>
+              <input class="vital-input" type="number" value="82">
+            </div>
+            <div class="vital-box">
+              <div class="vital-icon">🌡️</div>
+              <div class="vital-label">Temp (°F)</div>
+              <input class="vital-input" type="number" value="98.6">
+            </div>
+            <div class="vital-box">
+              <div class="vital-icon">⚖️</div>
+              <div class="vital-label">Weight (kg)</div>
+              <input class="vital-input" type="number" value="58">
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-teal" onclick="goTo('dashboard')">Save Patient Record ✓</button>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN 4: PATIENT DETAIL ══ -->
+    <div class="screen" id="screen-patient">
+      <div class="status-bar light" style="background:#C0392B;padding-top:8px;">
+        <span>9:41</span><span>⚡ 📶</span>
+      </div>
+      <div class="patient-header">
+        <button class="back-btn" onclick="goTo('dashboard')" style="margin-bottom:12px;">‹</button>
+        <div class="patient-avatar">🤰</div>
+        <div class="patient-hname">Lakshmi Subramaniam</div>
+        <div class="patient-hmeta">Age 26 · Week 36 · Ponnampatti Village</div>
+        <span class="risk-tag">🔴 HIGH RISK</span>
+      </div>
+
+      <div class="scroll-content" style="padding-top:16px;">
+        <div class="section-title">Current Vitals</div>
+        <div class="vitals-grid">
+          <div class="vital-card">
+            <div class="vital-card-icon">🩸</div>
+            <div class="vital-card-val">160<span class="vital-card-unit">/110</span></div>
+            <div class="vital-card-label">Blood Pressure</div>
+            <span class="vital-card-status status-high">HIGH ⚠️</span>
+          </div>
+          <div class="vital-card">
+            <div class="vital-card-icon">💓</div>
+            <div class="vital-card-val">94<span class="vital-card-unit"> bpm</span></div>
+            <div class="vital-card-label">Heart Rate</div>
+            <span class="vital-card-status status-watch">WATCH</span>
+          </div>
+          <div class="vital-card">
+            <div class="vital-card-icon">🌡️</div>
+            <div class="vital-card-val">98.8<span class="vital-card-unit">°F</span></div>
+            <div class="vital-card-label">Temperature</div>
+            <span class="vital-card-status status-normal">NORMAL</span>
+          </div>
+          <div class="vital-card">
+            <div class="vital-card-icon">🫀</div>
+            <div class="vital-card-val">148<span class="vital-card-unit"> bpm</span></div>
+            <div class="vital-card-label">Fetal Heart Rate</div>
+            <span class="vital-card-status status-normal">NORMAL</span>
+          </div>
+        </div>
+
+        <div class="section-title">AI Risk Assessment</div>
+        <div style="background:white;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <span style="font-size:22px;">🤖</span>
+            <div>
+              <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--red);">HIGH RISK — Refer Immediately</div>
+              <div style="font-size:11px;color:var(--mid);">AI Confidence: 94%</div>
+            </div>
+          </div>
+          <p style="font-size:12px;color:var(--mid);line-height:1.6;">BP above 140/90 in Week 36 indicates possible Preeclampsia. Immediate referral to PHC/hospital recommended.</p>
+        </div>
+
+        <div class="section-title">Visit History</div>
+        <div style="background:white;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);">
+          <div class="history-item">
+            <div class="history-dot" style="background:var(--red)"></div>
+            <div><div class="history-text">BP: 160/110 — HIGH RISK flagged</div><div class="history-date">Today · Week 36</div></div>
+            <div class="history-time">9:30 AM</div>
+          </div>
+          <div class="history-item">
+            <div class="history-dot" style="background:var(--gold)"></div>
+            <div><div class="history-text">BP: 138/88 — WATCH noted</div><div class="history-date">3 days ago · Week 35</div></div>
+            <div class="history-time">2:15 PM</div>
+          </div>
+          <div class="history-item" style="border:none;">
+            <div class="history-dot" style="background:var(--green)"></div>
+            <div><div class="history-text">BP: 118/76 — NORMAL</div><div class="history-date">2 weeks ago · Week 34</div></div>
+            <div class="history-time">11:00 AM</div>
+          </div>
+        </div>
+
+        <button class="btn-refer" onclick="goTo('alert')">🚨 Refer Patient Now</button>
+        <button style="width:100%;padding:13px;background:white;color:var(--teal);border:1.5px solid var(--teal);border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:14px;">📞 Call Doctor</button>
+      </div>
+    </div>
+
+    <!-- ══ SCREEN 5: ALERT ══ -->
+    <div class="screen" id="screen-alert">
+      <div class="status-bar light" style="background:var(--dark);padding-top:8px;">
+        <span>9:41</span><span>⚡ 📶</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 18px;">
+        <button class="back-btn" onclick="goTo('dashboard')">‹</button>
+        <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:16px;color:white;">Emergency Alert</span>
+      </div>
+
+      <div class="alert-full">
+        <div class="alert-ring">
+          <div class="alert-ring-inner">🚨</div>
+        </div>
+
+        <div class="alert-heading">HIGH RISK DETECTED</div>
+        <div class="alert-sub">Immediate medical attention required.<br>Alert sent to Dr. Rajan, PHC Karur.</div>
+
+        <div class="alert-detail-card">
+          <div class="alert-patient-row">
+            <div class="alert-avatar">🤰</div>
+            <div>
+              <div class="alert-patient-name">Lakshmi Subramaniam</div>
+              <div class="alert-patient-info">Age 26 · Week 36 · Ponnampatti</div>
+            </div>
+          </div>
+          <div class="alert-vitals">
+            <div class="alert-vital-box">
+              <div class="alert-vital-val">160/110</div>
+              <div class="alert-vital-lbl">BP mmHg</div>
+            </div>
+            <div class="alert-vital-box">
+              <div class="alert-vital-val">94</div>
+              <div class="alert-vital-lbl">Heart Rate</div>
+            </div>
+            <div class="alert-vital-box">
+              <div class="alert-vital-val">36W</div>
+              <div class="alert-vital-lbl">Pregnancy</div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-ambulance">🚑 Book Ambulance (108)</button>
+        <button class="btn-dismiss" onclick="goTo('dashboard')">Mark as Reviewed</button>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+</div><!-- /phone -->
+
+<!-- Navigation dots -->
+<div class="screen-nav">
+  <div class="screen-dot active" onclick="goTo('login')" id="dot-login"></div>
+  <div class="screen-dot" onclick="goTo('dashboard')" id="dot-dashboard"></div>
+  <div class="screen-dot" onclick="goTo('add')" id="dot-add"></div>
+  <div class="screen-dot" onclick="goTo('patient')" id="dot-patient"></div>
+  <div class="screen-dot" onclick="goTo('alert')" id="dot-alert"></div>
+</div>
+
+<p class="bottom-hint">TAP BUTTONS TO NAVIGATE BETWEEN SCREENS</p>
+
+<script>
+  const screens = ['login', 'dashboard', 'add', 'patient', 'alert'];
+
+  function goTo(id) {
+    screens.forEach(s => {
+      document.getElementById('screen-' + s).classList.remove('active');
+      document.getElementById('dot-' + s).classList.remove('active');
+    });
+    document.getElementById('screen-' + id).classList.add('active');
+    document.getElementById('dot-' + id).classList.add('active');
+    document.getElementById('screen-' + id).scrollTop = 0;
+  }
+
+  function selectRole(el) {
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+</script>
+</body>
+</html>
